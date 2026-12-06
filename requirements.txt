@@ -1,0 +1,9 @@
+# Python packages for the scripts in scripts/ (tested with Python 3.13.9, Anaconda, macOS).
+# Install:  python3 -m pip install -r requirements.txt   (numpy 2.3 needs Python >= 3.11)
+# Exact versions keep the published numbers reproducible (clustered standard errors, bootstrap draws).
+numpy==2.3.5
+pandas==2.3.3
+pyarrow==21.0.0        # parquet files in data/kraken/trades and data/firstrate/panel_1min
+statsmodels==0.14.5    # OLS with standard errors clustered by date
+scipy==1.16.3          # used by statsmodels; pinned for identical results
+matplotlib==3.10.6     # figures (scripts/fig_paper.py)

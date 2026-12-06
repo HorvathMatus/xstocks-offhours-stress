@@ -1,0 +1,11 @@
+# Data are not part of this repository (see README.md)
+data/
+output/
+paper/
+# download state and logs
+*.state.json
+*.log
+# Python and system files
+__pycache__/
+*.pyc
+.DS_Store
