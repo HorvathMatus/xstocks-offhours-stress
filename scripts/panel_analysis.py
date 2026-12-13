@@ -66,28 +66,33 @@ def load_token(t):
     return k
 
 
+def _meta_zip(kind, t):
+    """FirstRate dividend or split records of ticker t: stock file first, then the ETF file (if downloaded)."""
+    for typ in ("stock", "etf"):
+        path = f"data/firstrate/meta/{typ}_{kind}.zip"
+        if not os.path.exists(path):
+            continue
+        with zipfile.ZipFile(path) as z:
+            names = {os.path.basename(n).split("_")[0].replace(".txt", "").upper(): n for n in z.namelist()}
+            if t in names:
+                return z.read(names[t]).decode().replace("\r", "").strip().splitlines()
+    return []
+
+
 def load_divs(t):
-    with zipfile.ZipFile("data/firstrate/meta/stock_dividends.zip") as z:
-        names = {os.path.basename(n).split("_")[0].upper(): n for n in z.namelist()}
-        if t not in names:
-            return []
-        out = []
-        for ln in z.read(names[t]).decode().strip().splitlines():
-            d, a = ln.split(",")[:2]
-            out.append((pd.Timestamp(d).date(), float(a)))
-        return sorted(out)
+    out = []
+    for ln in _meta_zip("dividends", t):
+        d, a = ln.split(",")[:2]
+        out.append((pd.Timestamp(d).date(), float(a)))
+    return sorted(out)
 
 
 def load_splits(t):
-    with zipfile.ZipFile("data/firstrate/meta/stock_splits.zip") as z:
-        names = {os.path.basename(n).split("_")[0].replace(".txt", "").upper(): n for n in z.namelist()}
-        if t not in names:
-            return []
-        out = []
-        for ln in z.read(names[t]).decode().replace("\r", "").strip().splitlines():
-            d, ratio = ln.split(",")[:2]
-            out.append((pd.Timestamp(d).date(), float(ratio)))
-        return sorted(out)
+    out = []
+    for ln in _meta_zip("splits", t):
+        d, ratio = ln.split(",")[:2]
+        out.append((pd.Timestamp(d).date(), float(ratio)))
+    return sorted(out)
 
 
 class Step:
@@ -151,7 +156,7 @@ class IssuerMultiplier(Multiplier):
         for n in nodes:
             act = pd.Timestamp(n["activationDateTime"]).tz_convert(ET)
             factor = n["multiplier"] / n["previousMultiplier"]
-            if n["reason"] == "Split":
+            if n["reason"] != "Dividend":   # Split, ReverseSplit, Administrative (e.g. spin-off): not a dividend
                 sd = [d for d, _ in splits if abs((pd.Timestamp(d) - pd.Timestamp(act.date())).days) <= 3]
                 st.append(at(sd[0], 4) if (sd and timing == "ex") else act); sf.append(factor)
                 continue
@@ -385,6 +390,8 @@ def main():
     ap.add_argument("--out", default=OUT)
     ap.add_argument("--multiplier", choices=["issuer", "constructed"], default="issuer")
     ap.add_argument("--timing", choices=["ex", "activation"], default="ex")
+    ap.add_argument("--save-trades", action="store_true",
+                    help="also write the matched token trades of each stock to <out>/trades/<T>.parquet")
     a = ap.parse_args()
     os.makedirs(os.path.join(a.out, "tables"), exist_ok=True)
     infos, basis, jumps, daily, cps, nvda_trades = [], [], [], [], [], None
@@ -393,6 +400,10 @@ def main():
         print(f"{t}: {info['n_trades']:,} token trades, {len(m):,} matched, mult {info['multiplier_end_bp']:.1f} bp, "
               f"closed periods {len(c)}, half-life {info['half_life_min']:.2f} min", flush=True)
         infos.append(info); basis.append(b); jumps.append(j); daily.append(d); cps.append(c)
+        if a.save_trades:
+            os.makedirs(os.path.join(a.out, "trades"), exist_ok=True)
+            m[["t", "price", "volume", "usd", "side", "session", "date", "m", "S", "high", "low", "b", "ord"]].assign(
+                date=lambda x: x.date.astype(str)).to_parquet(os.path.join(a.out, "trades", f"{t}.parquet"), index=False)
         if t == "NVDA":
             nvda_trades = m
     info = pd.DataFrame(infos)
@@ -483,8 +494,9 @@ def main():
     dd2 = dd[dd.usd > 0].copy()
     dd2["lrange"] = np.log(dd2.range_bp)
     R["extreme_reg"] = ols_cluster(100 * dd2.share_ord100, [dd2.extreme.astype(float)], dd2.date.astype(str), ["extreme"])
-    R["extreme_reg_b"] = ols_cluster(dd2.mean_abs_b, [dd2.extreme.astype(float), dd2.mean_abs_r1_stock],
-                                     dd2.date.astype(str), ["extreme", "abs_r1"])
+    dd3 = dd2.dropna(subset=["mean_abs_r1_stock"])     # thinly traded shares: days without consecutive minutes
+    R["extreme_reg_b"] = ols_cluster(dd3.mean_abs_b, [dd3.extreme.astype(float), dd3.mean_abs_r1_stock],
+                                     dd3.date.astype(str), ["extreme", "abs_r1"])
     R["range_reg"] = ols_cluster(100 * dd2.share_ord100, [dd2.lrange], dd2.date.astype(str), ["log_range"])
     # direction of ORD > 100 bp volume: token above the share's high ("rich") vs. below its low ("cheap"),
     # on extreme days split by the sign of the share's close-to-close return

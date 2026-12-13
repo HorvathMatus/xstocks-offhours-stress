@@ -1,11 +1,16 @@
-# Tokenized stocks off-hours and under stress: code
+# Tokenized stocks under stress: code
 
 Python code for
+
+> Horváth, M. (2026). Tokenized stock premiums under stress: Evidence from Nvidia and a cross-venue comparison.
+> Working paper.
+
+and for its earlier letter version,
 
 > Horváth, M. (2026). Tokenized stocks off-hours and under stress: Evidence from the Nvidia CEO resignation
 > and reinstatement. Manuscript submitted to *Finance Research Letters*.
 
-The paper compares the trades of xStocks (tokenized US stocks issued by Backed Assets (JE) Ltd.) on Kraken with
+Both papers compare the trades of xStocks (tokenized US stocks issued by Backed Assets (JE) Ltd.) on Kraken with
 1-minute prices of the underlying shares, E-mini futures and Bitcoin, from August 2025 to November 2026.
 
 This repository holds the code only. The scripts download the public data again, and the licensed data have to be
@@ -27,7 +32,12 @@ bought from the vendor (see below).
 | `compare_token_vs_stock.py` | Nvidia case study, token against share minute by minute |
 | `venue_check.py`, `venue_panel.py` | Nvidia and the ten tokens Bybit lists, on Bybit and on Kraken (Table 5, Panel D) |
 | `make_tables.py` | Tables 1 to 4 and the number macros used in the text |
-| `fig_paper.py` | Figures 1 and 2 |
+| `fig_paper.py` | Figures 1 and 2 of the letter |
+| `stress_persistence.py` | out-of-range episodes and their duration, for the wide panel |
+| `nvda_episode.py` | Nvidia episode: day-by-day statistics, sides of the rich trades, persistence, dollar deviations |
+| `nvda_revision.py` to `nvda_revision4.py` | event windows, venue comparison, side-specific tests with bootstrap intervals, matched 15-minute comparison and its sensitivity checks |
+| `nvda_tables.py`, `nvda_tables_rev.py` to `nvda_tables_rev3.py` | tables, Figure 2 and number macros of the full paper |
+| `nvda_figure1.py` | Figure 1 of the full paper, with the press releases and SEC filings marked |
 
 Each script describes its options in its header.
 
@@ -98,6 +108,32 @@ python3 -I scripts/offhours_controls.py --futures ES    # S&P 500 futures instea
 python3 -I scripts/make_tables.py              # paper/tables/table1-4.tex and paper/numbers.tex
 python3 -I scripts/fig_paper.py                # Figures 1 and 2
 ```
+
+## Reproducing the full paper
+
+The full paper reuses the letter's outputs above (run them first) and adds a wider panel of 45 tokens, which needs
+FirstRate 1-minute bars for each of them in `data/firstrate/panel_1min/`, and the Bybit klines of NVDAx and USDC/USDT.
+The scripts write its tables, figures and number macros to `paper_nvda/`. Run in this order:
+
+```bash
+python3 -I scripts/panel_analysis.py --out output/wide --save-trades --tickers AAPL,ABBV,ABT,ACN,AMBR,AMD,AMZN,APP,ASML,ASTS,AVGO,AZN,CMCSA,COIN,CRCL,CRM,CRWD,CSCO,CVX,GME,GOOGL,GS,HOOD,IBM,INTC,IREN,MCD,META,MRK,MRNA,MRVL,MSFT,MSTR,MU,NBIS,NFLX,NVDA,NVO,SKHY,SNDK,SPCX,STRC,TONX,TSLA,TSM
+python3 -I scripts/stress_persistence.py --panel output/wide
+python3 -I scripts/nvda_episode.py             # -> output/nvda_episode/
+python3 -I scripts/nvda_revision.py            # event windows, order flow -> output/nvda_revision/
+python3 -I scripts/nvda_revision2.py           # side-specific tests, matched intervals -> output/nvda_revision2/
+python3 -I scripts/nvda_revision3.py           # release-anchored windows, decomposition -> output/nvda_revision3/
+python3 -I scripts/nvda_revision3.py clusters  # seller clusters and pre-release trades (same file)
+python3 -I scripts/nvda_revision4.py           # matched design: influence and sensitivity -> output/nvda_revision4/
+mkdir -p paper_nvda && cp paper/numbers.tex paper/numbers_rob.tex paper_nvda/
+python3 -I scripts/nvda_tables.py              # writes paper_nvda/numbers_a.tex anew, then the three scripts below add to it
+python3 -I scripts/nvda_tables_rev.py
+python3 -I scripts/nvda_tables_rev2.py
+python3 -I scripts/nvda_tables_rev3.py
+python3 -I scripts/nvda_figure1.py
+```
+
+The bootstrap draws use the seed 20261212, so the intervals repeat exactly. The robustness table of the full paper
+is a static LaTeX table that reads its numbers from `numbers.tex` and `numbers_rob.tex`.
 
 ## Notes
 
