@@ -473,7 +473,8 @@ def r2():
     lv = [side_gap(tr[(tr.t >= ts(d, "09:30")) & (tr.t < ts(d, "11:00"))])[0] for d in nds]
     lv = np.array([v for v in lv if v is not None])
     G2 = side_gap(tr[(tr.t >= ts("2026-11-12", "09:30")) & (tr.t < ts("2026-11-12", "11:00"))])[0]
-    R["post_level_all_days"] = {"days": int(len(lv)), "median": float(np.median(lv)), "p95": float(np.percentile(lv, 95)),
+    R["post_level_all_days"] = {"days": int(len(lv)), "median": float(np.median(lv)), "p05": float(np.percentile(lv, 5)),
+                                "p95": float(np.percentile(lv, 95)),
                                 "max": float(lv.max()), "share_ge_nov12": float((lv >= G2).mean())}
     # ---- R2.4 SNDK split
     sd = load_trades("SNDK")

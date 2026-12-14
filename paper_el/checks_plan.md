@@ -149,3 +149,7 @@ lower bound of about 77% from displayed values; a value well below that would po
 ## R3.2 Influence of single minutes after the open
 For 09:30-11:00: the largest normalised minute weight, and the range of the common-weight buyer-minus-seller
 gap when each of the 69 two-sided minutes is left out in turn (weights renormalised).
+
+# Addendum R4 (14 Dec 2026): final submission check
+No new estimate. The 5th percentile of the post-open price gap over the 198 normal days (R2.3 extension) is
+added to the saved output, because Table A.4 left that cell empty.

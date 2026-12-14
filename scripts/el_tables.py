@@ -178,6 +178,7 @@ M["PostLooMin"], M["PostLooMax"] = f(R3["post_loo_min"]), f(R3["post_loo_max"])
 M["DeclCWFull"] = f(R2["post"]["cw"]["gap"] - R2["pre_full"]["cw"]["gap"])
 M["DeclCWXw"] = f(R2["post"]["cw"]["gap"] - R2["pre_without_fills"]["cw"]["gap"])
 M["DeclCWStrict"] = f(R2["post"]["cw"]["gap"] - R2["pre_without_fill_minutes"]["cw"]["gap"])
+M["DeclCWStrictInt"] = f(R2["post"]["cw"]["gap"] - R2["pre_without_fill_minutes"]["cw"]["gap"], 0)
 M["PreXmTrades"] = f(R2["pre_without_fill_minutes"]["pooled"]["s_trades"] + R2["pre_without_fill_minutes"]["pooled"]["b_trades"], 0)
 for k, r in (("", c2), ("Xn", c2x)):
     M[f"Mat{k}Dd"], M[f"Mat{k}DdCI"] = f(r["d"], 2), ci(r["d_ci"])
@@ -230,7 +231,8 @@ t1 += [r"\bottomrule", r"\end{tabular}", r"\begin{minipage}{\textwidth}\footnote
        r"common weights (each share computed by minute, minutes weighted by the smaller kind's dollars), and the threshold applied "
        r"to the share's highest price over the trade's minute and its two neighbours. On 23 November, discount executions (more "
        rf"than 100~bp below the share's low) were {M['BuyCheapC']}\% of buyer-initiated and {M['SelCheapC']}\% of seller-initiated "
-       rf"dollars in 08:55--09:30, and {M['BuyCheapD']}\% and {M['SelCheapD']}\% in 09:30--11:00.",
+       rf"dollars in 08:55--09:30, and {M['BuyCheapD']}\% and {M['SelCheapD']}\% in 09:30--11:00. Differences in the text use "
+       r"unrounded estimates.",
        r"\end{minipage}", r"\end{table}"]
 open(f"{OUT}/tables/table1.tex", "w").write("\n".join(t1) + "\n")
 
@@ -328,7 +330,7 @@ t4 = [r"\begin{table}[!t]", r"\centering", r"\caption{Gap between the prices of 
       rf"09:30--11:00 & {f(SP['nov12']['G2'], 0)} & {gl(SP['min5'], 'G2')} \\",
       rf"Change & {f(SP['nov12']['change'], 0)} & {gl(SP['min5'], 'change')} \\",
       rf"\multicolumn{{7}}{{l}}{{\textit{{Panel C: {E['r2']['post_level_all_days']['days']} normal days with at least one such minute in 09:30--11:00 (added later)}}}} \\",
-      rf"09:30--11:00 & {f(SP['nov12']['G2'], 0)} & {f(E['r2']['post_level_all_days']['median'], 0)} & & {f(E['r2']['post_level_all_days']['p95'], 0)} & {f(E['r2']['post_level_all_days']['max'], 0)} & {f(100 * E['r2']['post_level_all_days']['share_ge_nov12'], 0)} \\",
+      rf"09:30--11:00 & {f(SP['nov12']['G2'], 0)} & {f(E['r2']['post_level_all_days']['median'], 0)} & {f(E['r2']['post_level_all_days']['p05'], 0)} & {f(E['r2']['post_level_all_days']['p95'], 0)} & {f(E['r2']['post_level_all_days']['max'], 0)} & {f(100 * E['r2']['post_level_all_days']['share_ge_nov12'], 0)} \\",
       r"\bottomrule", r"\end{tabular}", r"\begin{minipage}{\textwidth}\footnotesize\smallskip",
       r"\textit{Notes:} In each minute with buyer- and seller-initiated NVDAx trades on Kraken, 10,000 times the dollar-weighted "
       r"(lower) median of $\ln(P/m)$ over buyer-initiated trades minus the same over seller-initiated trades. Each window's value "
@@ -362,6 +364,7 @@ t5 = [r"\begin{table}[!t]", r"\centering", rf"\caption{{12 November before the o
       rf"\textit{{Notes:}} NVDAx trades on Kraken. The second column drops the {R2['fills']} seller-initiated trades at USD {M['ModPrice']} "
       r"between " + M["ModFirst"] + " and " + M["ModLast"] + r", the third every trade of either kind in the minutes that contain one of them. "
       r"Minutes and weights are recomputed after each removal. The last column repeats the window after the open for comparison. "
+      r"Differences use unrounded estimates. "
       r"Specified before estimation (paper\_el/checks\_plan.md, R2.2).",
       r"\end{minipage}", r"\end{table}"]
 open(f"{OUT}/tables/tableA5.tex", "w").write("\n".join(t5) + "\n")
