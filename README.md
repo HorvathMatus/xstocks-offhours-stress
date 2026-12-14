@@ -5,7 +5,11 @@ Python code for
 > Horváth, M. (2026). Tokenized stock premiums under stress: Evidence from Nvidia and a cross-venue comparison.
 > Working paper.
 
-and for its earlier letter version,
+for its short version,
+
+> Horváth, M. (2026). Do tokenized stock premiums reach the bid? Evidence from Nvidia. Working paper.
+
+and for the earlier letter version,
 
 > Horváth, M. (2026). Tokenized stocks off-hours and under stress: Evidence from the Nvidia CEO resignation
 > and reinstatement. Manuscript submitted to *Finance Research Letters*.
@@ -38,6 +42,8 @@ bought from the vendor (see below).
 | `nvda_revision.py` to `nvda_revision4.py` | event windows, venue comparison, side-specific tests with bootstrap intervals, matched 15-minute comparison and its sensitivity checks |
 | `nvda_tables.py`, `nvda_tables_rev.py` to `nvda_tables_rev3.py` | tables, Figure 2 and number macros of the full paper |
 | `nvda_figure1.py` | Figure 1 of the full paper, with the press releases and SEC filings marked |
+| `el_checks.py` | checks of the short version: same-minute comparisons, the matched 15-minute design with both kinds of trade, the price gap between buyer- and seller-initiated trades, exact zeros, the side flag, the trades at USD 163.28 and the influence checks |
+| `el_tables.py`, `el_figure.py` | Tables 1 and 2, the online appendix tables A.3 to A.5, Figure 1 and the number macros of the short version |
 
 Each script describes its options in its header.
 
@@ -130,6 +136,17 @@ python3 -I scripts/nvda_tables_rev.py
 python3 -I scripts/nvda_tables_rev2.py
 python3 -I scripts/nvda_tables_rev3.py
 python3 -I scripts/nvda_figure1.py
+```
+
+## Reproducing the short version
+
+The short version reuses the outputs of the full paper above (run them first). `paper_el/checks_plan.md` records the
+specification of its checks, written before each was estimated, with dated addenda. Run from the repository root:
+
+```bash
+python3 -I scripts/el_checks.py                # -> output/el_checks/results.json
+python3 -I scripts/el_tables.py                # -> paper_el/numbers_el.tex and paper_el/tables/
+python3 -I scripts/el_figure.py                # -> paper_el/figures/Figure_1.pdf and paper_el/figure_el.tex
 ```
 
 The bootstrap draws use the seed 20261212, so the intervals repeat exactly. The robustness table of the full paper
